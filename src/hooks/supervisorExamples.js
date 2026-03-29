@@ -1,9 +1,10 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../supabaseClient';
+import { useAuth } from './useAuth';
+
 // ============================================
 // EJEMPLOS: USO DE LA RELACIÓN user_id ↔ supervisor
 // ============================================
-
-import { supabase } from '../supabaseClient';
-import { useAuth } from '../hooks/useAuth';
 
 // ============================================
 // 1️⃣ HOOK REUTILIZABLE: useSupervisor()
@@ -12,26 +13,37 @@ import { useAuth } from '../hooks/useAuth';
 export function useSupervisor() {
   const { user } = useAuth();
   const [supervisor, setSupervisor] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(user?.id));
 
   useEffect(() => {
+    let isMounted = true;
+
     if (!user?.id) {
+      setSupervisor(null);
       setLoading(false);
-      return;
+      return undefined;
     }
 
-    // Obtener supervisor del usuario actual
-    supabase
-      .from('supervisors')
-      .select('*')
-      .eq('user_id', user.id)
-      .single()
-      .then(({ data, error }) => {
-        if (!error) setSupervisor(data);
-        setLoading(false);
-      });
+    setLoading(true);
 
-    // Suscribirse a cambios en tiempo real
+    const fetchSupervisor = async () => {
+      const { data, error } = await supabase
+        .from('supervisors')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!isMounted) return;
+
+      if (!error) {
+        setSupervisor(data);
+      }
+
+      setLoading(false);
+    };
+
+    fetchSupervisor();
+
     const channel = supabase
       .channel(`supervisor:${user.id}`)
       .on(
@@ -53,6 +65,7 @@ export function useSupervisor() {
       .subscribe();
 
     return () => {
+      isMounted = false;
       supabase.removeChannel(channel);
     };
   }, [user?.id]);
@@ -60,18 +73,12 @@ export function useSupervisor() {
   return { supervisor, loading };
 }
 
-// USO:
-// const { supervisor, loading } = useSupervisor();
-// if (loading) return <p>Cargando...</p>;
-// return <p>{supervisor?.nombre}</p>;
-
 // ============================================
 // 2️⃣ CREAR SUPERVISOR AL REGISTRARSE
 // ============================================
 
 export async function createUserWithSupervisor(email, password, supervisorData) {
   try {
-    // 1. Registrar usuario
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
@@ -81,7 +88,6 @@ export async function createUserWithSupervisor(email, password, supervisorData) 
 
     const userId = authData.user.id;
 
-    // 2. Crear perfil de supervisor automáticamente
     const { data, error: supervisorError } = await supabase
       .from('supervisors')
       .insert([
@@ -106,13 +112,6 @@ export async function createUserWithSupervisor(email, password, supervisorData) 
   }
 }
 
-// USO:
-// const { user, supervisor } = await createUserWithSupervisor(
-//   'nuevo@example.com',
-//   'password123',
-//   { nombre: 'Carlos', sector: 'Noreste', telefono: '3101234567' }
-// );
-
 // ============================================
 // 3️⃣ OBTENER SUPERVISOR CON DATOS DE AUTH
 // ============================================
@@ -126,7 +125,6 @@ export async function getSupervisorWithAuth(userId) {
 
   if (error) throw error;
   return data;
-  // Retorna: { id, nombre, email, sector, auth_email, auth_created_at, ... }
 }
 
 // ============================================
@@ -134,7 +132,9 @@ export async function getSupervisorWithAuth(userId) {
 // ============================================
 
 export async function updateSupervisorLocation(lat, lng) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) throw new Error('Usuario no autenticado');
 
@@ -149,17 +149,14 @@ export async function updateSupervisorLocation(lat, lng) {
   return data;
 }
 
-// USO (en componente Mapa):
-// navigator.geolocation.watchPosition(({ coords }) => {
-//   updateSupervisorLocation(coords.latitude, coords.longitude);
-// });
-
 // ============================================
 // 5️⃣ CAMBIAR ESTADO DEL SUPERVISOR
 // ============================================
 
 export async function updateSupervisorStatus(newStatus) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const { data, error } = await supabase
     .from('supervisors')
@@ -172,18 +169,11 @@ export async function updateSupervisorStatus(newStatus) {
   return data;
 }
 
-// USO:
-// await updateSupervisorStatus('en_campo');
-// await updateSupervisorStatus('disponible');
-
 // ============================================
 // 6️⃣ OBTENER SUPERVISOR ACTUAL EN COMPONENTE
 // ============================================
 
-import { useState, useEffect } from 'react';
-
 export function MiPerfilSupervisor() {
-  const { user } = useAuth();
   const { supervisor, loading } = useSupervisor();
 
   if (loading) return <p>Cargando perfil...</p>;
@@ -211,7 +201,9 @@ export function MiPerfilSupervisor() {
 // ============================================
 
 export async function requireSupervisor() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) throw new Error('Usuario no autenticado');
 
@@ -228,15 +220,11 @@ export async function requireSupervisor() {
   return true;
 }
 
-// USO (en rutas protegidas):
-// <ProtectedRoute requiredCheck={requireSupervisor} component={Mapa} />
-
 // ============================================
 // 8️⃣ LISTAR TODOS MIS SUPERVISORES (ADMIN)
 // ============================================
 
 export async function getAllSupervisorsForAdmin() {
-  // Solo funciona con service_role (desde backend)
   const { data, error } = await supabase
     .from('supervisors_with_user')
     .select('*')
@@ -251,19 +239,15 @@ export async function getAllSupervisorsForAdmin() {
 // ============================================
 
 export async function deleteUserAndSupervisor() {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) throw new Error('Usuario no autenticado');
 
   try {
-    // El DELETE CASCADE en la FK elimina automáticamente el supervisor
-    // Pero podemos hacerlo explícitamente primero:
-    await supabase
-      .from('supervisors')
-      .delete()
-      .eq('user_id', user.id);
+    await supabase.from('supervisors').delete().eq('user_id', user.id);
 
-    // Luego eliminar cuenta de auth
     const { error } = await supabase.auth.admin.deleteUser(user.id);
 
     if (error) throw error;
@@ -279,11 +263,12 @@ export async function deleteUserAndSupervisor() {
 // ============================================
 
 export async function syncAuthChangesToSupervisor(newEmail) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) throw new Error('Usuario no autenticado');
 
-  // Actualizar email en supervisor también
   const { data, error } = await supabase
     .from('supervisors')
     .update({ email: newEmail })
@@ -294,6 +279,3 @@ export async function syncAuthChangesToSupervisor(newEmail) {
   if (error) throw error;
   return data;
 }
-
-// USO:
-// await syncAuthChangesToSupervisor('newemail@example.com');

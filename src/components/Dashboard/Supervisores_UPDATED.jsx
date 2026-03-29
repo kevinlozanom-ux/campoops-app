@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import '../../styles/DashboardTabs.css'
@@ -11,30 +11,17 @@ export default function Supervisores() {
   const { user } = useAuth()
 
   useEffect(() => {
-    if (user?.id) {
-      fetchSupervisores()
-      subscribeSupervisores()
-    }
-
-    return () => {
-      supabase.channel('supervisores').unsubscribe()
-    }
+    if (user?.id) fetchSupervisores()
   }, [user?.id])
 
   const fetchSupervisores = async () => {
+    if (!user?.id) return
     try {
       setLoading(true)
-      let query = supabase
+      const { data, error } = await supabase
         .from('supervisors')
         .select('*')
-        .eq('user_id', user.id) // ← Filtrar por usuario autenticado
-
-      if (filter !== 'todos') {
-        query = query.eq('status', filter)
-      }
-
-      const { data, error } = await query
-
+        .eq('user_id', user.id)
       if (error) throw error
       setSupervisores(data || [])
     } catch (err) {
@@ -45,21 +32,31 @@ export default function Supervisores() {
     }
   }
 
-  const subscribeSupervisores = () => {
-    supabase
-      .channel('supervisores')
+  useEffect(() => {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`supervisores_realtime_${user.id}`)
       .on(
         'postgres_changes',
-        { 
-          event: '*', 
-          schema: 'public', 
+        {
+          event: '*',
+          schema: 'public',
           table: 'supervisors',
-          filter: `user_id=eq.${user.id}` // ← Filtrar cambios por usuario
+          filter: `user_id=eq.${user.id}`
         },
         () => fetchSupervisores()
       )
       .subscribe()
-  }
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user?.id])
+
+  const supervisoresFiltrados = supervisores.filter(sup => 
+    filter === 'todos' || sup.status === filter
+  )
 
   const handleCreateSupervisor = async (e) => {
     e.preventDefault()
@@ -127,10 +124,7 @@ export default function Supervisores() {
           <button
             key={f}
             className={`${filter === f ? 'active' : ''}`}
-            onClick={() => {
-              setFilter(f)
-              fetchSupervisores()
-            }}
+            onClick={() => setFilter(f)}
           >
             {f.charAt(0).toUpperCase() + f.slice(1)}
           </button>
@@ -138,10 +132,10 @@ export default function Supervisores() {
       </div>
 
       <div className="cards-grid">
-        {supervisores.length === 0 ? (
+        {supervisoresFiltrados.length === 0 ? (
           <p className="empty-state">No hay supervisores</p>
         ) : (
-          supervisores.map(sup => (
+          supervisoresFiltrados.map(sup => (
             <div key={sup.id} className="card">
               <div className="card-header">
                 <h3>{sup.nombre}</h3>
@@ -154,7 +148,6 @@ export default function Supervisores() {
               </div>
               <div className="card-body">
                 <p><strong>Sector:</strong> {sup.sector}</p>
-                <p><small>ID Usuario: {sup.user_id}</small></p>
               </div>
             </div>
           ))

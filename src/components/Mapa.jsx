@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import { supabase } from '../supabaseClient'
+import { useAuth } from '../hooks/useAuth'
 import '../styles/Mapa.css'
 
 // Fix para iconos de leaflet en Vite
@@ -13,6 +14,7 @@ L.Icon.Default.mergeOptions({
 })
 
 export default function Mapa() {
+  const { user } = useAuth()
   const [supervisores, setSupervisores] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -22,16 +24,8 @@ export default function Mapa() {
   const IBAGE_COORDS = [4.4389, -75.2322]
   const ZOOM = 13
 
-  useEffect(() => {
-    fetchSupervisores()
-    subscribeSupervisores()
-
-    return () => {
-      supabase.channel('mapa-supervisores').unsubscribe()
-    }
-  }, [])
-
-  const fetchSupervisores = async () => {
+  const fetchSupervisores = useCallback(async () => {
+    if (!user?.id) return
     try {
       setLoading(true)
       setError(null)
@@ -39,30 +33,44 @@ export default function Mapa() {
       const { data, error: fetchError } = await supabase
         .from('supervisors')
         .select('id, nombre, sector, status, lat, lng')
+        .eq('user_id', user.id)
+        .limit(100)
+        .order('created_at', { ascending: false })
 
       if (fetchError) throw fetchError
       setSupervisores(data || [])
     } catch (err) {
       setError(err.message)
-      console.error('Error fetching supervisores:', err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [user?.id])
 
-  const subscribeSupervisores = () => {
-    supabase
-      .channel('mapa-supervisores')
+  useEffect(() => {
+    fetchSupervisores()
+  }, [fetchSupervisores])
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`mapa-supervisores-${user.id}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'supervisors' },
-        (payload) => {
-          console.log('Cambio en supervisores:', payload)
-          fetchSupervisores()
-        }
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'supervisors',
+          filter: `user_id=eq.${user.id}` 
+        },
+        () => fetchSupervisores()
       )
       .subscribe()
-  }
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [fetchSupervisores, user?.id])
 
   const getMarkerColor = (status) => {
     const colors = {

@@ -114,7 +114,6 @@ export default function Login() {
                   onClick={() => {
                     setMode('signup')
                     setMessage('')
-                    setError('')
                   }}
                   className="toggle-mode"
                 >
@@ -129,7 +128,6 @@ export default function Login() {
                   onClick={() => {
                     setMode('login')
                     setMessage('')
-                    setError('')
                   }}
                   className="toggle-mode"
                 >

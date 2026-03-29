@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap');
+
+:root {
+  /* Colors */
+  --bg-dark: #0b0f1a;
+  --surface: #111827;
+  --surface-alt: #161e2e;
+  --accent-primary: #00d4aa;
+  --accent-secondary: #3b82f6;
+  --status-alert: #f59e0b;
+  --status-danger: #ef4444;
+  --text-main: #e8edf5;
+  --text-muted: #6b7fa3;
+  --border-subtle: #1e2d45;
+  
+  /* Typography */
+  --font-main: 'DM Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  
+  /* Layout */
+  --sidebar-width: 54px;
+  --topbar-height: 50px;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-secondary); }
+
+.label-mono {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}

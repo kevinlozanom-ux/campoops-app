@@ -11,13 +11,26 @@ export default function PQR() {
   const { user } = useAuth()
 
   useEffect(() => {
-    if (user?.id) {
-      fetchPQRs()
-      subscribePQRs()
-    }
+    if (!user?.id) return
+
+    fetchPQRs()
+
+    const channel = supabase
+      .channel('pqr_realtime')
+      .on(
+        'postgres_changes',
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'pqr',
+          filter: `user_id=eq.${user.id}`
+        },
+        () => fetchPQRs()
+      )
+      .subscribe()
 
     return () => {
-      supabase.channel('pqr').unsubscribe()
+      supabase.removeChannel(channel)
     }
   }, [user?.id])
 
@@ -44,22 +57,6 @@ export default function PQR() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const subscribePQRs = () => {
-    supabase
-      .channel('pqr')
-      .on(
-        'postgres_changes',
-        { 
-          event: '*', 
-          schema: 'public', 
-          table: 'pqr',
-          filter: `user_id=eq.${user.id}` // ← Filtrar cambios por usuario
-        },
-        () => fetchPQRs()
-      )
-      .subscribe()
   }
 
   const handleCreatePQR = async (e) => {
@@ -135,10 +132,7 @@ export default function PQR() {
           <button
             key={f}
             className={`${filter === f ? 'active' : ''}`}
-            onClick={() => {
-              setFilter(f)
-              fetchPQRs()
-            }}
+            onClick={() => setFilter(f)}
           >
             {f.charAt(0).toUpperCase() + f.slice(1)}
           </button>
@@ -172,7 +166,6 @@ export default function PQR() {
               </div>
               <div className="pqr-content">
                 <p className="description">{pqr.descripcion}</p>
-                <p><small>Usuario: {pqr.user_id}</small></p>
               </div>
             </div>
           ))

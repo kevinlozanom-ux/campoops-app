@@ -20,13 +20,28 @@ export default function Chat() {
   }, [messages])
 
   useEffect(() => {
-    if (user?.id) {
-      fetchMessages()
-      subscribeToMessages()
-    }
+    if (!user?.id) return
+    
+    fetchMessages()
+
+    const channel = supabase
+      .channel(`chat_realtime_${user.id}`)
+      .on(
+        'postgres_changes',
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'messages',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          setMessages((prev) => [...prev, payload.new])
+        }
+      )
+      .subscribe()
 
     return () => {
-      supabase.channel('messages').unsubscribe()
+      supabase.removeChannel(channel)
     }
   }, [user?.id])
 
@@ -47,24 +62,6 @@ export default function Chat() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const subscribeToMessages = () => {
-    supabase
-      .channel('messages')
-      .on(
-        'postgres_changes',
-        { 
-          event: 'INSERT', 
-          schema: 'public', 
-          table: 'messages',
-          filter: `user_id=eq.${user.id}` // ← Filtrar por usuario
-        },
-        (payload) => {
-          setMessages((prev) => [...prev, payload.new])
-        }
-      )
-      .subscribe()
   }
 
   const sendMessage = async (e) => {

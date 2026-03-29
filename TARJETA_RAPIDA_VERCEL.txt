@@ -1,0 +1,86 @@
+════════════════════════════════════════════════════════════════
+ 🎯 TARJETA RÁPIDA: DEPLOY A VERCEL
+════════════════════════════════════════════════════════════════
+
+PASO 1: Abre Vercel
+────────────────────────────────────────────────────────────────
+   URL: https://vercel.com
+   Haz login con GitHub
+
+PASO 2: Nuevo Proyecto
+────────────────────────────────────────────────────────────────
+   Click: "New Project" (botón azul grande)
+   Selecciona: campoops-app
+   Click: "Import"
+
+PASO 3: Configuración Auto
+────────────────────────────────────────────────────────────────
+   Framework: Vite (auto-detectado) ✓
+   Build Cmd: npm run build ✓
+   Output:    dist ✓
+   Install:   npm install ✓
+
+PASO 4: Variables de Entorno
+────────────────────────────────────────────────────────────────
+   
+   Variable 1:
+   ┌─────────────────────────────────────────────────────────┐
+   │ Name:  VITE_SUPABASE_URL                                │
+   │ Value: https://vyrekaibwhqgvtutbjpb.supabase.co       │
+   │ Click: "Add"                                            │
+   └─────────────────────────────────────────────────────────┘
+
+   Variable 2:
+   ┌─────────────────────────────────────────────────────────┐
+   │ Name:  VITE_SUPABASE_ANON_KEY                          │
+   │ Value: sb_publishable_zlu5Tz66ySUYjsY46lQ9hQ_PHDWdNcS │
+   │ Click: "Add"                                            │
+   └─────────────────────────────────────────────────────────┘
+
+PASO 5: Deploy
+────────────────────────────────────────────────────────────────
+   Click: "Deploy" (botón azul)
+   Espera: 2-3 minutos ⏳
+
+PASO 6: Verificar
+────────────────────────────────────────────────────────────────
+   Cuando veas: "✓ Deployment successful"
+   Click: "Visit"
+   Debe abrir: https://campoops-app.vercel.app
+
+PASO 7: Probar
+────────────────────────────────────────────────────────────────
+   Email:    demo@example.com
+   Password: demo123456
+   
+   Si ves Dashboard → ¡ÉXITO! 🎉
+
+════════════════════════════════════════════════════════════════
+ 📊 ESTADO ACTUAL
+════════════════════════════════════════════════════════════════
+
+GitHub:     ✅ Código subido
+            https://github.com/kevinlozanom-ux/campoops-app
+
+Vercel:     ⏳ Pendiente (sigue pasos arriba)
+
+Variables:  ✅ Listas (arriba)
+
+Online:     🎯 Casi listo!
+            Abre: https://vercel.com/dashboard
+
+════════════════════════════════════════════════════════════════
+ 💡 CAMBIOS FUTUROS
+════════════════════════════════════════════════════════════════
+
+Cada cambio local:
+
+   git add .
+   git commit -m "Tu cambio"
+   git push origin main
+
+↓
+
+Vercel automáticamente depoya en 1-2 minutos
+
+════════════════════════════════════════════════════════════════

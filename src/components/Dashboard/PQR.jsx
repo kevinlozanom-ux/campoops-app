@@ -23,6 +23,7 @@ export default function PQR() {
       let query = supabase
         .from('pqr')
         .select('*')
+        .limit(100)
         .order('created_at', { ascending: false })
 
       if (filter !== 'todos') {

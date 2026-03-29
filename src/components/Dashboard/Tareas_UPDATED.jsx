@@ -11,13 +11,26 @@ export default function Tareas() {
   const { user } = useAuth()
 
   useEffect(() => {
-    if (user?.id) {
-      fetchTareas()
-      subscribeTareas()
-    }
+    if (!user?.id) return
+
+    fetchTareas()
+
+    const channel = supabase
+      .channel('tareas_realtime')
+      .on(
+        'postgres_changes',
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'tasks',
+          filter: `user_id=eq.${user.id}`
+        },
+        () => fetchTareas()
+      )
+      .subscribe()
 
     return () => {
-      supabase.channel('tareas').unsubscribe()
+      supabase.removeChannel(channel)
     }
   }, [user?.id])
 
@@ -44,22 +57,6 @@ export default function Tareas() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const subscribeTareas = () => {
-    supabase
-      .channel('tareas')
-      .on(
-        'postgres_changes',
-        { 
-          event: '*', 
-          schema: 'public', 
-          table: 'tasks',
-          filter: `user_id=eq.${user.id}` // ← Filtrar cambios por usuario
-        },
-        () => fetchTareas()
-      )
-      .subscribe()
   }
 
   const handleCreateTarea = async (e) => {

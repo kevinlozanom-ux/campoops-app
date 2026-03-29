@@ -415,7 +415,7 @@ export default function SupervisorIntegrationExample() {
             <tr>
               <td>ubicacion</td>
               <td>JSONB</td>
-              <td>{""{lat: 4.44, lng: -75.23}}"}</td>
+              <td>{'{"lat": 4.44, "lng": -75.23}'}</td>
             </tr>
           </tbody>
         </table>

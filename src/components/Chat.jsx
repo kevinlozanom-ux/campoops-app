@@ -1,13 +1,13 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../supabaseClient'
+import { useAuth } from '../hooks/useAuth'
 import '../styles/Chat.css'
 
 export default function Chat() {
+  const { user } = useAuth()
   const [messages, setMessages] = useState([])
-  const [inputValue, setInputValue] = useState('')
-  const [username, setUsername] = useState('')
-  const [usernameSet, setUsernameSet] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [text, setText] = useState('')
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const messagesEndRef = useRef(null)
 
@@ -19,112 +19,101 @@ export default function Chat() {
     scrollToBottom()
   }, [messages])
 
-  useEffect(() => {
-    if (!usernameSet) return
+  const fetchMessages = useCallback(async () => {
+    if (!user?.id) return
 
-    fetchMessages()
-    subscribeToMessages()
-
-    return () => {
-      supabase.channel('messages').unsubscribe()
-    }
-  }, [usernameSet])
-
-  const fetchMessages = async () => {
     try {
       setLoading(true)
       const { data, error } = await supabase
         .from('messages')
         .select('*')
+        .eq('user_id', user.id) // Filtro de seguridad obligatorio
+        .limit(100)
         .order('created_at', { ascending: true })
 
       if (error) throw error
       setMessages(data || [])
+      setError(null)
     } catch (err) {
       setError(err.message)
-      console.error('Error cargando mensajes:', err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [user?.id])
 
-  const subscribeToMessages = () => {
-    supabase
-      .channel('messages')
+  useEffect(() => {
+    fetchMessages()
+  }, [fetchMessages])
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`chat_${user.id}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages' },
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'messages',
+          filter: `user_id=eq.${user.id}`
+        },
         (payload) => {
           setMessages((prev) => [...prev, payload.new])
         }
       )
       .subscribe()
-  }
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user?.id]) // Eliminada dependencia de fetchMessages para evitar re-suscripciones
 
   const sendMessage = async (e) => {
     e.preventDefault()
+    if (!text.trim()) return
 
-    if (!inputValue.trim()) return
+    const optimisticText = text.trim()
+    const tempId = Date.now()
+    const optimisticMessage = {
+      id: tempId,
+      text: optimisticText,
+      from_id: user.id,
+      to_id: 'group',
+      user_id: user.id,
+      usuario: user.email,
+      created_at: new Date().toISOString()
+    }
+
+    // Actualización inmediata del estado local
+    setMessages((prev) => [...prev, optimisticMessage])
+    setText('')
 
     try {
       const { error } = await supabase.from('messages').insert([
         {
-          usuario: username,
-          contenido: inputValue.trim(),
-          created_at: new Date().toISOString(),
-        },
+          text: optimisticText,
+          from_id: user.id,
+          to_id: 'group',
+          user_id: user.id,
+          usuario: user.email,
+          created_at: optimisticMessage.created_at
+        }
       ])
 
       if (error) throw error
-
-      setInputValue('')
     } catch (err) {
       setError(err.message)
-      console.error('Error enviando mensaje:', err)
+      // Rollback en caso de error: filtramos el mensaje temporal y restauramos el texto
+      setMessages((prev) => prev.filter((m) => m.id !== tempId))
+      setText(optimisticText)
     }
-  }
-
-  const handleSetUsername = (e) => {
-    e.preventDefault()
-    if (username.trim()) {
-      setUsernameSet(true)
-    }
-  }
-
-  if (!usernameSet) {
-    return (
-      <div className="chat-container">
-        <div className="username-form">
-          <h2>Bienvenido al Chat</h2>
-          <form onSubmit={handleSetUsername}>
-            <input
-              type="text"
-              placeholder="Ingresa tu nombre"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoFocus
-              maxLength={30}
-            />
-            <button type="submit">Entrar</button>
-          </form>
-        </div>
-      </div>
-    )
   }
 
   return (
     <div className="chat-container">
       <div className="chat-header">
         <h2>💬 Chat</h2>
-        <div className="user-info">
-          <span className="username-badge">{username}</span>
-          <button
-            className="btn-logout"
-            onClick={() => setUsernameSet(false)}
-          >
-            Salir
-          </button>
-        </div>
       </div>
 
       {error && (
@@ -133,7 +122,7 @@ export default function Chat() {
         </div>
       )}
 
-      {loading ? (
+      {loading && messages.length === 0 ? (
         <div className="messages-container loading">
           <p>Cargando mensajes...</p>
         </div>
@@ -148,7 +137,7 @@ export default function Chat() {
               <div
                 key={msg.id}
                 className={`message ${
-                  msg.usuario === username ? 'sent' : 'received'
+                  msg.user_id === user.id ? 'sent' : 'received'
                 }`}
               >
                 <div className="message-header">
@@ -160,7 +149,7 @@ export default function Chat() {
                     })}
                   </span>
                 </div>
-                <div className="message-content">{msg.contenido}</div>
+              <div className="message-content">{msg.text || msg.contenido}</div>
               </div>
             ))
           )}
@@ -172,11 +161,11 @@ export default function Chat() {
         <input
           type="text"
           placeholder="Escribe tu mensaje..."
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           disabled={loading}
         />
-        <button type="submit" disabled={loading || !inputValue.trim()}>
+        <button type="submit" disabled={loading || !text.trim()}>
           Enviar
         </button>
       </form>

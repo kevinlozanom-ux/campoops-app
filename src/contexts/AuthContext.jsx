@@ -15,7 +15,6 @@ export function AuthProvider({ children }) {
     // Escuchar cambios de autenticación
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        console.log('Auth event:', event)
         if (session?.user) {
           setUser(session.user)
           setError(null)

@@ -1,53 +1,67 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../supabaseClient'
+import { useAuth } from '../../hooks/useAuth'
 import '../../styles/DashboardTabs.css'
 
 export default function Supervisores() {
-  const [supervisores, setSupervisores] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { user, isAdmin } = useAuth()
+  const [data, setData] = useState([])
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [filter, setFilter] = useState('todos')
 
-  useEffect(() => {
-    fetchSupervisores()
-    subscribeSupervisores()
+  const fetchData = useCallback(async () => {
+    if (!user?.id) return
 
-    return () => {
-      supabase.channel('supervisores').unsubscribe()
-    }
-  }, [])
-
-  const fetchSupervisores = async () => {
     try {
       setLoading(true)
-      let query = supabase.from('supervisors').select('*')
+      let query = supabase
+        .from('supervisors')
+        .select('*')
+
+      if (!isAdmin) query = query.eq('user_id', user.id)
 
       if (filter !== 'todos') {
         query = query.eq('status', filter)
       }
 
-      const { data, error } = await query
-
+      const { data: result, error } = await query
       if (error) throw error
-      setSupervisores(data || [])
+
+      setData(result || [])
+      setError(null)
     } catch (err) {
       setError(err.message)
-      console.error(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [filter, user?.id])
 
-  const subscribeSupervisores = () => {
-    supabase
-      .channel('supervisores')
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    const channel = supabase
+      .channel(`sup_${user.id}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'supervisors' },
-        () => fetchSupervisores()
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'supervisors',
+          filter: isAdmin ? undefined : `user_id=eq.${user.id}`
+        },
+        () => fetchData()
       )
       .subscribe()
-  }
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [fetchData, user?.id])
 
   const getStatusColor = (status) => {
     const colors = {
@@ -59,52 +73,32 @@ export default function Supervisores() {
     return colors[status] || '#6c757d'
   }
 
-  if (loading) return <div className="loading">Cargando supervisores...</div>
-
   return (
     <div className="tab-content">
       <div className="tab-header">
-        <h2>Supervisores ({supervisores.length})</h2>
+        <h2>Supervisores ({loading ? '...' : data.length})</h2>
         <div className="filters">
-          <button
-            className={filter === 'todos' ? 'active' : ''}
-            onClick={() => {
-              setFilter('todos')
-              fetchSupervisores()
-            }}
-          >
-            Todos
-          </button>
-          <button
-            className={filter === 'activo' ? 'active' : ''}
-            onClick={() => {
-              setFilter('activo')
-              fetchSupervisores()
-            }}
-          >
-            Activos
-          </button>
-          <button
-            className={filter === 'inactivo' ? 'active' : ''}
-            onClick={() => {
-              setFilter('inactivo')
-              fetchSupervisores()
-            }}
-          >
-            Inactivos
-          </button>
+          {['todos', 'activo', 'disponible', 'ocupado', 'inactivo'].map((f) => (
+            <button
+              key={f}
+              className={filter === f ? 'active' : ''}
+              onClick={() => setFilter(f)}
+            >
+              {f === 'todos' ? 'Todos' : f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 
       {error && <div className="error">{error}</div>}
 
-      {supervisores.length === 0 ? (
+      {data.length === 0 && !loading ? (
         <div className="empty-state">
           <p>No hay supervisores</p>
         </div>
       ) : (
         <div className="cards-grid">
-          {supervisores.map((sup) => (
+          {data.map((sup) => (
             <div key={sup.id} className="card">
               <div className="card-header">
                 <h3>{sup.nombre}</h3>
