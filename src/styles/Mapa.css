@@ -1,0 +1,370 @@
+.mapa-wrapper {
+  display: flex;
+  height: calc(100vh - 70px);
+  gap: 0;
+  background: white;
+}
+
+.mapa-sidebar {
+  width: 360px;
+  background: white;
+  border-right: 1px solid #e0e0e0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.sidebar-header h2 {
+  margin: 0 0 6px 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sidebar-header p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.stats-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 15px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.stat-card {
+  background: white;
+  padding: 12px;
+  border-radius: 6px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid #e9ecef;
+}
+
+.stat-icon {
+  font-size: 20px;
+  min-width: 30px;
+  text-align: center;
+}
+
+.stat-label {
+  margin: 0;
+  font-size: 11px;
+  color: #999;
+  font-weight: 600;
+}
+
+.stat-number {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.filters-container {
+  padding: 15px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.filters-container strong {
+  display: block;
+  margin-bottom: 10px;
+  color: #333;
+  font-size: 13px;
+}
+
+.filter-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter-btn {
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  color: #333;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.filter-btn:hover {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.filter-btn.active {
+  background: #667eea;
+  color: white;
+  border-color: #667eea;
+}
+
+.supervisores-list-container {
+  flex: 1;
+  padding: 15px;
+  overflow-y: auto;
+}
+
+.supervisores-list-container h3 {
+  margin: 0 0 12px 0;
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 2px solid #667eea;
+  padding-bottom: 8px;
+}
+
+.error-banner {
+  background: #f8d7da;
+  color: #721c24;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  margin-bottom: 10px;
+  border-left: 3px solid #dc3545;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  color: #999;
+  font-size: 14px;
+  min-height: 200px;
+}
+
+.supervisores-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.supervisor-list-item {
+  background: #f8f9fa;
+  padding: 12px;
+  border-radius: 6px;
+  border-left: 3px solid #667eea;
+  transition: all 0.3s;
+}
+
+.supervisor-list-item:hover {
+  background: #f0f1f5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.item-header strong {
+  color: #333;
+  font-size: 13px;
+  flex: 1;
+}
+
+.status-badge {
+  color: white;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.item-detail {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #666;
+}
+
+/* ===== MAPA ===== */
+
+.mapa-container {
+  flex: 1;
+  position: relative;
+  background: #f0f0f0;
+}
+
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  color: #333;
+}
+
+.leaflet-map {
+  z-index: 1;
+}
+
+.supervisor-popup {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.supervisor-popup .leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  padding: 0;
+  overflow: hidden;
+}
+
+.popup-inner {
+  padding: 12px;
+  min-width: 220px;
+}
+
+.popup-inner h4 {
+  margin: 0 0 10px 0;
+  color: #333;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.popup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popup-info p {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+.popup-info strong {
+  color: #333;
+  font-weight: 600;
+}
+
+.popup-status {
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 6px;
+  display: inline-block;
+}
+
+.popup-coords {
+  font-family: 'Courier New', monospace;
+  font-size: 11px !important;
+  color: #999 !important;
+  margin-top: 6px !important;
+  padding-top: 6px;
+  border-top: 1px solid #eee;
+}
+
+.leaflet-popup-tip {
+  background-color: white;
+}
+
+/* ===== SCROLLBAR ===== */
+
+.mapa-sidebar::-webkit-scrollbar,
+.supervisores-list-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mapa-sidebar::-webkit-scrollbar-track,
+.supervisores-list-container::-webkit-scrollbar-track {
+  background: #f0f0f0;
+}
+
+.mapa-sidebar::-webkit-scrollbar-thumb,
+.supervisores-list-container::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+
+.mapa-sidebar::-webkit-scrollbar-thumb:hover,
+.supervisores-list-container::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 1024px) {
+  .mapa-wrapper {
+    flex-direction: column;
+  }
+
+  .mapa-sidebar {
+    width: 100%;
+    height: 40vh;
+    border-right: none;
+    border-bottom: 1px solid #e0e0e0;
+  }
+
+  .mapa-container {
+    height: 60vh;
+  }
+
+  .stats-container {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .mapa-wrapper {
+    flex-direction: column;
+  }
+
+  .mapa-sidebar {
+    height: 35vh;
+  }
+
+  .mapa-container {
+    height: 65vh;
+  }
+
+  .stats-container {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filter-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    flex: 1;
+    min-width: 70px;
+  }
+
+  .supervisores-list-container {
+    padding: 12px;
+  }
+
+  .supervisor-list-item {
+    padding: 10px;
+  }
+}
